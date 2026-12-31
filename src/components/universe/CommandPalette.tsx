@@ -1,3 +1,4 @@
+import { ModalPortal } from "./ModalPortal";
 import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { Search, ArrowRight } from "lucide-react";
@@ -13,13 +14,12 @@ export function CommandPalette() {
     const onKey = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();
-        setOpen((o) => !o);
+        if (open || !document.querySelector('[role="dialog"]')) setOpen(!open);
       }
-      if (e.key === "Escape") setOpen(false);
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, []);
+  }, [open]);
 
   const items: Item[] = [
     { label: "Download Resume", hint: "pdf", href: profile.links.resume },
@@ -46,6 +46,7 @@ export function CommandPalette() {
   return (
     <AnimatePresence>
       {open && (
+        <ModalPortal label="Command palette" onClose={() => setOpen(false)}>
         <motion.div
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
@@ -65,7 +66,7 @@ export function CommandPalette() {
             <div className="flex items-center gap-2 border-b border-white/5 px-4 py-3">
               <Search className="h-4 w-4 text-white/50" />
               <input
-                autoFocus
+                aria-label="Search the universe"
                 value={q}
                 onChange={(e) => setQ(e.target.value)}
                 placeholder="Search the universe…"
@@ -119,6 +120,7 @@ export function CommandPalette() {
             </div>
           </motion.div>
         </motion.div>
+        </ModalPortal>
       )}
     </AnimatePresence>
   );

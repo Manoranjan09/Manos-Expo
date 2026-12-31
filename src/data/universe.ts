@@ -56,7 +56,7 @@ export const profile = {
     email: "manoranjank6203@gmail.com",
     phone: "+91 6203198958",
     github: "https://github.com/Manoranjan09",
-    linkedin: "http://linkedin.com/in/manoranjan-kumar-a15109266",
+    linkedin: "https://linkedin.com/in/manoranjan-kumar-a15109266",
     portfolio: "https://manosportfolio.vercel.app/",
     instagram: "https://www.instagram.com/manoranjan_009",
     resume: resume,

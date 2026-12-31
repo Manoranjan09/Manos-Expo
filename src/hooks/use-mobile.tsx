@@ -17,3 +17,15 @@ export function useIsMobile() {
 
   return !!isMobile;
 }
+
+const compact = window.matchMedia("(pointer: coarse), (max-width: 768px)");
+const subscribe = (update: () => void) => {
+  compact.addEventListener("change", update);
+  return () => compact.removeEventListener("change", update);
+};
+
+export function useCompactInteractions() {
+  return React.useSyncExternalStore(subscribe, () => compact.matches);
+}
+
+export const commandShortcut = /Mac|iPhone|iPad/.test(navigator.platform) ? "⌘K" : "Ctrl+K";

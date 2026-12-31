@@ -1,5 +1,6 @@
-import { useEffect, useRef, useState } from "react";
-import { motion, useMotionValue, useSpring, useTransform } from "framer-motion";
+import { useCompactInteractions } from "@/hooks/use-mobile";
+import { useLayoutEffect, useRef } from "react";
+import { motion, useMotionTemplate, useMotionValue, useReducedMotion, useSpring, useTransform } from "framer-motion";
 
 /**
  * GlassCard — draggable, tiltable, cursor-light surface.
@@ -26,20 +27,15 @@ export function GlassCard({
 
   const x = useMotionValue(0);
   const y = useMotionValue(0);
-  const [isMobile, setIsMobile] = useState(false);
+  const isMobile = useCompactInteractions();
 
-useEffect(() => {
-  const media = window.matchMedia("(pointer: coarse), (max-width: 768px)");
-  const update = () => setIsMobile(media.matches);
-
-  update();
-
-  media.addEventListener?.("change", update);
-
-  return () => media.removeEventListener?.("change", update);
-}, []);
-
-  useEffect(() => {
+  const reduced = useReducedMotion();
+  useLayoutEffect(() => {
+    x.jump(0);
+    y.jump(0);
+    mx.set(0);
+    my.set(0);
+    if (isMobile) return;
     try {
       const raw = localStorage.getItem(`card:${id}`);
       if (raw) {
@@ -51,7 +47,7 @@ useEffect(() => {
         y.set(initial.y);
       }
     } catch {}
-  }, [id]);
+  }, [id, isMobile, initial?.x, initial?.y, x, y, mx, my]);
 
   const persist = () => {
     try {
@@ -68,7 +64,9 @@ useEffect(() => {
     wide: "col-span-12 min-h-[280px]",
   }[span];
 
-  const [light, setLight] = useState({ x: 50, y: 50 });
+  const lightX = useMotionValue(50);
+  const lightY = useMotionValue(50);
+  const background = useMotionTemplate`radial-gradient(400px circle at ${lightX}% ${lightY}%, oklch(0.9 0.15 60 / 0.12), transparent 40%)`;
 
   return (
     <motion.div
@@ -78,22 +76,15 @@ useEffect(() => {
       dragMomentum={!isMobile}
       dragElastic={isMobile ? 0 : 0.15}
       dragTransition={{ bounceStiffness: 300, bounceDamping: 24 }}
-      onDragEnd={persist}
-      whileDrag={
-  isMobile
-    ? undefined
-    : {
-        scale: 1.02,
-        zIndex: 50,
-      }
-}
+      onDragEnd={isMobile ? undefined : persist}
+      whileDrag={isMobile ? undefined : { scale: 1.02, zIndex: 50 }}
       style={{
-  x,
-  y,
-  rotateX: isMobile ? 0 : rx,
-  rotateY: isMobile ? 0 : ry,
-  transformPerspective: 1000,
-}}
+        x: isMobile ? 0 : x,
+        y: isMobile ? 0 : y,
+        rotateX: isMobile || reduced ? 0 : rx,
+        rotateY: isMobile || reduced ? 0 : ry,
+        transformPerspective: 1000,
+      }}
       onPointerMove={(e) => {
         if (isMobile) return;
         const r = ref.current?.getBoundingClientRect();
@@ -102,7 +93,8 @@ useEffect(() => {
         const py = (e.clientY - r.top) / r.height;
         mx.set(px - 0.5);
         my.set(py - 0.5);
-        setLight({ x: px * 100, y: py * 100 });
+        lightX.set(px * 100);
+        lightY.set(py * 100);
       }}
       onPointerLeave={() => {
         mx.set(0);
@@ -111,11 +103,9 @@ useEffect(() => {
       className={`group glass noise relative rounded-[28px] p-5 will-change-transform ${sizeClass} ${className}`}
     >
       {/* cursor light */}
-      <div
+      <motion.div
         className="pointer-events-none absolute inset-0 rounded-[28px] opacity-0 transition-opacity duration-300 group-hover:opacity-100"
-        style={{
-          background: `radial-gradient(400px circle at ${light.x}% ${light.y}%, oklch(0.9 0.15 60 / 0.12), transparent 40%)`,
-        }}
+        style={{ background }}
       />
       <div className="relative z-10 h-full">{children}</div>
     </motion.div>

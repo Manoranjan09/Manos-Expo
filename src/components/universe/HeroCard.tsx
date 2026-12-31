@@ -1,4 +1,6 @@
-import { useEffect, useState } from "react";
+import { commandShortcut, useCompactInteractions } from "@/hooks/use-mobile";
+import { ModalPortal } from "./ModalPortal";
+import { useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import {
   ArrowUpRight,
@@ -11,18 +13,8 @@ import { Github, Linkedin, Instagram } from "lucide-react";
 import { profile } from "@/data/universe";
 
 export function HeroCard() {
+  const compact = useCompactInteractions();
   const [profileOpen, setProfileOpen] = useState(false);
-
-  useEffect(() => {
-    if (!profileOpen) return;
-
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setProfileOpen(false);
-    };
-
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [profileOpen]);
 
   return (
     <>
@@ -105,7 +97,7 @@ export function HeroCard() {
           </motion.a>
 
           <span className="hidden items-center gap-1.5 text-[11px] text-white/40 sm:inline-flex">
-            <Sparkles className="h-3 w-3 text-orange-400" /> Press ⌘K to explore
+            <Sparkles className="h-3 w-3 text-orange-400" /> {compact ? "Tap the orb to explore" : `Press ${commandShortcut} to explore`}
           </span>
         </div>
 
@@ -124,26 +116,17 @@ export function HeroCard() {
       {/* Personal introduction popup */}
       <AnimatePresence>
         {profileOpen && (
+          <ModalPortal label="Personal introduction" onClose={() => setProfileOpen(false)}>
           <motion.div
             className="fixed inset-0 z-[200] flex items-center justify-center overflow-y-auto bg-black/75 p-4 backdrop-blur-md"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            onMouseDown={(event) => {
-              if (event.target === event.currentTarget) {
-                setProfileOpen(false);
-              }
-            }}
-            onTouchStart={(event) => {
-              if (event.target === event.currentTarget) {
-                // Allows backdrop interaction on touch devices.
-              }
+            onClick={(event) => {
+              if (event.target === event.currentTarget) setProfileOpen(false);
             }}
           >
             <motion.div
-              role="dialog"
-              aria-modal="true"
-              aria-labelledby="profile-dialog-title"
               initial={{ opacity: 0, y: 20, scale: 0.94 }}
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, y: 12, scale: 0.96 }}
@@ -258,6 +241,7 @@ export function HeroCard() {
               </div>
             </motion.div>
           </motion.div>
+          </ModalPortal>
         )}
       </AnimatePresence>
     </>

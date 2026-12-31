@@ -1,27 +1,13 @@
-import { useEffect, useState } from "react";
+import { useCompactInteractions } from "@/hooks/use-mobile";
+import { useReducedMotion } from "framer-motion";
 import { GlobeHUD } from "./GlobeHUD";
 import { LocationHUD } from "./LocationHUD";
 import { FloatingParticles } from "./FloatingParticles";
 
 export function BackgroundHUD() {
-  const [isMobile, setIsMobile] = useState(false);
+  const isMobile = useCompactInteractions();
 
-  useEffect(() => {
-    const media = window.matchMedia("(pointer: coarse), (max-width: 768px)");
-
-    const update = () => {
-      setIsMobile(media.matches);
-    };
-
-    update();
-
-    media.addEventListener?.("change", update);
-
-    return () => {
-      media.removeEventListener?.("change", update);
-    };
-  }, []);
-
+  const reduced = useReducedMotion();
   return (
     <div className="pointer-events-none fixed inset-0 z-0 overflow-hidden">
       {/* Ambient Glow (Keep on all devices) */}
@@ -36,8 +22,8 @@ export function BackgroundHUD() {
       {/* Heavy background effects - Desktop only */}
       {!isMobile && (
         <>
-          <GlobeHUD />
-          <FloatingParticles />
+          {!reduced && <GlobeHUD />}
+          {!reduced && <FloatingParticles />}
           <LocationHUD />
         </>
       )}

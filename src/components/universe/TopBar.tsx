@@ -1,7 +1,9 @@
 import { useEffect, useState } from "react";
+import { commandShortcut, useCompactInteractions } from "@/hooks/use-mobile";
 import { site } from "@/data/universe";
 
 export function TopBar() {
+  const compact = useCompactInteractions();
   const [time, setTime] = useState("");
   useEffect(() => {
     const tick = () =>
@@ -22,6 +24,7 @@ export function TopBar() {
         <span className="text-white/30">{site.version}</span>
       </div>
       <div className="hidden items-center gap-2 sm:flex">
+        {!compact && <>
         <button
           onClick={() => {
             Object.keys(localStorage)
@@ -33,7 +36,8 @@ export function TopBar() {
         >
           Reset layout
         </button>
-        <div className="glass rounded-full px-3 py-1.5 text-xs text-white/60">⌘K · Command</div>
+        <div className="glass rounded-full px-3 py-1.5 text-xs text-white/60">{commandShortcut} · Command</div>
+        </>}
         <div className="glass rounded-full px-3 py-1.5 font-mono text-xs text-white/70">{time}</div>
       </div>
     </header>

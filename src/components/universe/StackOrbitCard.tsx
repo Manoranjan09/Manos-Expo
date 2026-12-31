@@ -1,5 +1,7 @@
+import { useCompactInteractions } from "@/hooks/use-mobile";
+import { ModalPortal } from "./ModalPortal";
 import { useMemo, useRef, useState } from "react";
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence, motion, useInView, useMotionValue, useReducedMotion } from "framer-motion";
 import { X, ExternalLink, Sparkles } from "lucide-react";
 import {
   technologies,
@@ -133,6 +135,13 @@ function Planet({
 
 export function StackOrbitCard() {
   const [filter, setFilter] = useState<"All" | TechCategory>("All");
+  const compact = useCompactInteractions();
+  const solarSystem = useRef<HTMLDivElement>(null);
+  const visible = useInView(solarSystem);
+  const reduced = useReducedMotion();
+  const active = visible && !reduced;
+  const coreX = useMotionValue(0);
+  const coreY = useMotionValue(0);
 
   const [hover, setHover] = useState<{
     tech: Tech;
@@ -259,7 +268,20 @@ export function StackOrbitCard() {
       </div>
 
       {/* Solar system */}
-      <div className="relative mt-1 min-h-[340px] flex-1">
+      <div
+        ref={solarSystem}
+        className="relative mt-1 min-h-[340px] flex-1"
+        onPointerMove={(event) => {
+          if (!active || event.pointerType !== "mouse") return;
+          const rect = event.currentTarget.getBoundingClientRect();
+          coreX.set(((event.clientX - rect.left) / rect.width - 0.5) * 5.5);
+          coreY.set(((event.clientY - rect.top) / rect.height - 0.5) * 5.5);
+        }}
+        onPointerLeave={() => {
+          coreX.set(0);
+          coreY.set(0);
+        }}
+      >
         {/* Orbit rings */}
         {(["inner", "middle", "outer"] as const).map((ring) => (
           <div
@@ -291,7 +313,7 @@ export function StackOrbitCard() {
                 index={index}
                 count={byRing[ring].length}
                 paused={
-                  hover?.tech.name === tech.name || supernova
+                  !active || hover?.tech.name === tech.name || supernova
                 }
                 dimmed={
                   !!hover && hover.tech.name !== tech.name
@@ -315,42 +337,101 @@ export function StackOrbitCard() {
           )}
         </motion.div>
 
-        {/* Center AI core */}
-        <div className="absolute inset-0 grid place-items-center">
-          <motion.button
-            onClick={handleCoreTap}
-            whileHover={{ scale: 1.08 }}
-            whileTap={{ scale: 0.94 }}
+
+      {/* Quantum Core */}
+      <div className="absolute inset-0 grid place-items-center">
+        <motion.div
+          animate={active ? { y: [0, -3, 0], rotate: [0, 1.5, 0, -1.5, 0] } : { y: 0, rotate: 0 }}
+          transition={{
+            y: { duration: active ? 4 : 0, repeat: active ? Infinity : 0, ease: "easeInOut" },
+            rotate: { duration: active ? 12 : 0, repeat: active ? Infinity : 0, ease: "easeInOut" },
+          }}
+          className="relative grid h-16 w-16 place-items-center"
+        >
+          {/* Outer energy ring */}
+          <motion.span
+            aria-hidden="true"
+            animate={active ? { rotate: 360 } : { rotate: 0 }}
+            transition={{ duration: active ? 12 : 0, repeat: active ? Infinity : 0, ease: "linear" }}
+            className="pointer-events-none absolute h-[108px] w-[108px] rounded-full border border-orange-300/25"
+            style={{
+              boxShadow: "0 0 16px rgba(249,115,22,0.07)",
+            }}
+          >
+            <span className="absolute left-1/2 top-0 h-1.5 w-1.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-orange-300 shadow-[0_0_10px_rgba(249,115,22,0.9)]" />
+          </motion.span>
+
+          {/* Middle elliptical orbit */}
+          <motion.span
+            aria-hidden="true"
+            animate={active ? { rotate: -360 } : { rotate: 0 }}
+            transition={{ duration: active ? 8 : 0, repeat: active ? Infinity : 0, ease: "linear" }}
+            className="pointer-events-none absolute h-[88px] w-[88px] rounded-full border border-amber-200/30"
+            style={{
+              transform: "rotateX(62deg)",
+              boxShadow: "0 0 12px rgba(251,146,60,0.08)",
+            }}
+          >
+            <span className="absolute right-1 top-1/2 h-1.5 w-1.5 -translate-y-1/2 rounded-full bg-amber-200 shadow-[0_0_8px_rgba(251,191,36,0.9)]" />
+          </motion.span>
+
+          {/* Inner orbit */}
+          <motion.span
+            aria-hidden="true"
+            animate={active ? { rotate: 360 } : { rotate: 0 }}
+            transition={{ duration: active ? 5 : 0, repeat: active ? Infinity : 0, ease: "linear" }}
+            className="pointer-events-none absolute h-[72px] w-[72px] rounded-full border border-orange-200/35"
+          />
+
+          {/* Interactive energy nucleus */}
+         <motion.button
+  type="button"
+  onClick={handleCoreTap}
+  whileHover={{ scale: 1.1 }}
+  whileTap={{ scale: 0.9 }}
+  style={{
+    x: coreX,
+    y: coreY,
+  }}
             animate={{
               boxShadow: supernova
-                ? "0 0 120px oklch(0.85 0.2 55)"
-                : "0 0 50px oklch(0.78 0.18 55)",
+                ? "0 0 100px rgba(255,145,40,0.95), 0 0 160px rgba(255,80,50,0.45)"
+                : !active ? "0 0 24px rgba(249,115,22,0.45), inset 0 0 12px rgba(255,255,255,0.2)" : [
+                    "0 0 24px rgba(249,115,22,0.45), inset 0 0 12px rgba(255,255,255,0.2)",
+                    "0 0 42px rgba(249,115,22,0.75), inset 0 0 18px rgba(255,255,255,0.3)",
+                    "0 0 24px rgba(249,115,22,0.45), inset 0 0 12px rgba(255,255,255,0.2)",
+                  ],
             }}
-            className="relative grid h-16 w-16 place-items-center rounded-full bg-gradient-to-br from-orange-400 to-rose-500 text-sm font-bold text-black"
-          >
-            <motion.span
-              className="absolute inset-0 rounded-full"
-              animate={{
-                scale: [1, 1.25, 1],
-                opacity: [0.5, 0, 0.5],
-              }}
-              transition={{
-                duration: 2.4,
-                repeat: Infinity,
+            transition={{
+              boxShadow: {
+                duration: supernova ? 0.3 : 3,
+                repeat: !active || supernova ? 0 : Infinity,
                 ease: "easeInOut",
-              }}
+              },
+            }}
+            aria-label="Quantum Core — tap five times for a hidden effect"
+            title="Quantum Core"
+            className="relative z-10 grid h-14 w-14 place-items-center rounded-full border border-orange-100/50 bg-gradient-to-br from-amber-300 via-orange-500 to-rose-600 text-white outline-none focus-visible:ring-2 focus-visible:ring-orange-200"
+          >
+            {/* Inner luminous nucleus */}
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-1 rounded-full"
               style={{
                 background:
-                  "radial-gradient(circle, oklch(0.85 0.2 55 / 0.6), transparent 60%)",
+                  "radial-gradient(circle at 32% 25%, rgba(255,255,255,0.95), rgba(255,210,140,0.45) 18%, transparent 48%)",
               }}
             />
 
-            <span className="relative flex items-center gap-1">
-              <Sparkles className="h-3 w-3" />
-              AI
-            </span>
+            {/* Signature mark instead of generic AI text */}
+            <Sparkles
+              aria-hidden="true"
+              className="relative z-10 h-6 w-6 text-white drop-shadow-[0_0_8px_rgba(255,255,255,0.8)]"
+              strokeWidth={1.7}
+            />
           </motion.button>
-        </div>
+        </motion.div>
+      </div>
 
         {/* Supernova */}
         <AnimatePresence>
@@ -382,7 +463,7 @@ export function StackOrbitCard() {
       </div>
 
       <div className="text-center text-[10px] text-white/30">
-        hover to inspect · click for details · tap AI core 5× ✨
+        {compact ? "tap for details" : "hover to inspect · click for details"} · tap AI core 5× ✨
       </div>
 
       {/* Tooltip */}
@@ -457,6 +538,7 @@ export function StackOrbitCard() {
       {/* Detail panel */}
       <AnimatePresence>
         {selected && (
+          <ModalPortal label={selected.name} onClose={() => setSelected(null)}>
           <motion.div
             initial={{
               opacity: 0,
@@ -492,9 +574,10 @@ export function StackOrbitCard() {
                 damping: 26,
               }}
               onClick={(event) => event.stopPropagation()}
-              className="relative w-full max-w-md rounded-t-3xl border border-white/10 bg-neutral-950/95 p-6 text-white shadow-2xl sm:rounded-3xl"
+              className="relative max-h-[95dvh] w-full max-w-md overflow-y-auto rounded-t-3xl border border-white/10 bg-neutral-950/95 p-6 text-white shadow-2xl sm:rounded-3xl"
             >
               <button
+                aria-label="Close technology details"
                 onClick={() => setSelected(null)}
                 className="absolute right-4 top-4 grid h-8 w-8 place-items-center rounded-full border border-white/15 bg-white/5 hover:bg-white/15"
               >
@@ -594,6 +677,7 @@ export function StackOrbitCard() {
               )}
             </motion.div>
           </motion.div>
+          </ModalPortal>
         )}
       </AnimatePresence>
     </div>

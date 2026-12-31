@@ -190,3 +190,11 @@
   from { transform: rotate(0deg); }
   to { transform: rotate(360deg); }
 }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    scroll-behavior: auto !important;
+    animation-play-state: paused !important;
+    transition-duration: 0s !important;
+  }
+}

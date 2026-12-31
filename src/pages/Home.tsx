@@ -20,24 +20,13 @@ import { AssistantOrb } from "@/components/universe/AssistantOrb";
 import { EasterEggs } from "@/components/universe/EasterEggs";
 import { Cursor } from "@/components/universe/Cursor";
 import { JarvisLabel } from "@/components/universe/JarvisLabel";
-import { useEffect, useState } from "react";
+import { commandShortcut, useCompactInteractions } from "@/hooks/use-mobile";
 import { CertificationsCard } from "@/components/universe/CertificationsCard";
 import { ResearchCard } from "@/components/universe/ResearchCard";
 
 
 export default function Home() {
-  const [isMobile, setIsMobile] = useState(false);
-
-useEffect(() => {
-  const media = window.matchMedia("(pointer: coarse), (max-width:768px)");
-  const update = () => setIsMobile(media.matches);
-
-  update();
-
-  media.addEventListener?.("change", update);
-
-  return () => media.removeEventListener?.("change", update);
-}, []);
+  const isMobile = useCompactInteractions();
   return (
     <div className="relative min-h-screen overflow-x-hidden">
       {!isMobile && <Cursor />}
@@ -82,13 +71,17 @@ useEffect(() => {
         <FooterSignature />
 
         <div className="mt-6 flex flex-col items-center gap-1 pb-12 text-center">
+          {isMobile ? (
+            <div className="text-xs text-white/30">Tap a technology for details · tap the orb to ask JARVIS</div>
+          ) : (
           <div className="text-xs text-white/30">
-            Drag cards · press ⌘K to search · ` for terminal · ask the orb · try typing{" "}
+            Drag cards · press {commandShortcut} to search · ` for terminal · ask the orb · try typing{" "}
             <span className="font-mono text-orange-300">matrix</span>,{" "}
             <span className="font-mono text-orange-300">coffee</span>,{" "}
             <span className="font-mono text-orange-300">future</span>,{" "}
             <span className="font-mono text-orange-300">sudo hire-me</span>
           </div>
+          )}
 
           <div className="text-[10px] uppercase tracking-[0.3em] text-white/20">
             Manoranjan OS · An Interactive Digital Universe

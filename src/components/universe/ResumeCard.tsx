@@ -1,5 +1,5 @@
-import { useEffect, useState } from "react";
-import { createPortal } from "react-dom";
+import { ModalPortal } from "./ModalPortal";
+import { useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import {
   FileText,
@@ -33,7 +33,11 @@ export function ResumeCard() {
     e?.stopPropagation();
     try {
       const res = await fetch(url);
+      if (!res.ok) throw new Error("Résumé unavailable");
       const blob = await res.blob();
+      if (!(await blob.slice(0, 5).text()).startsWith("%PDF-")) {
+        throw new Error("Invalid PDF");
+      }
       const objUrl = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = objUrl;
@@ -53,7 +57,12 @@ export function ResumeCard() {
         role="button"
         tabIndex={0}
         onClick={() => setOpen(true)}
-        onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && setOpen(true)}
+        onKeyDown={(e) => {
+          if (e.target === e.currentTarget && (e.key === "Enter" || e.key === " ")) {
+            e.preventDefault();
+            setOpen(true);
+          }
+        }}
         className="group/resume relative flex h-full cursor-pointer flex-col gap-3 rounded-xl transition-all duration-300 hover:-translate-y-0.5"
       >
         {/* orange glow on hover */}
@@ -147,19 +156,6 @@ function FullscreenViewer({
   url: string;
   onDownload: () => void;
 }) {
-  useEffect(() => {
-    if (!open) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
-    };
-    document.addEventListener("keydown", onKey);
-    document.body.style.overflow = "hidden";
-    return () => {
-      document.removeEventListener("keydown", onKey);
-      document.body.style.overflow = "";
-    };
-  }, [open, onClose]);
-
   const share = async () => {
     const shareData = { title: "Manoranjan Kumar — Resume", url: url };
     try {
@@ -177,9 +173,10 @@ function FullscreenViewer({
 
   if (typeof document === "undefined") return null;
 
-  return createPortal(
+  return (
     <AnimatePresence>
       {open && (
+        <ModalPortal label="Résumé viewer" onClose={onClose}>
         <motion.div
           className="fixed inset-0 z-[100] flex flex-col bg-black/85 backdrop-blur-xl"
           initial={{ opacity: 0 }}
@@ -233,13 +230,13 @@ function FullscreenViewer({
             />
           </motion.div>
 
-          <div className="pb-3 text-center text-[10px] text-white/40">
+          <div className="pb-3 pointer-coarse:hidden text-center text-[10px] text-white/40">
             Press <kbd className="rounded border border-white/20 bg-white/5 px-1">Esc</kbd> to close
           </div>
         </motion.div>
+        </ModalPortal>
       )}
-    </AnimatePresence>,
-    document.body
+    </AnimatePresence>
   );
 }
 
