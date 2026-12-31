@@ -1,17 +1,49 @@
+import { rememberProject, updateWorkspace, useWorkspace } from "@/lib/workspaceMemory";
+import { tours, type Tour } from "@/lib/terminalWorkflows";
+import { focusSection, viewProject } from "@/lib/portfolioNavigation";
+import { MissionControl } from "./MissionControl";
 import { motion, AnimatePresence } from "framer-motion";
 import { ArrowUpRight, ChevronDown } from "lucide-react";
 import { SiGithub } from "react-icons/si";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { projects } from "@/data/universe";
 
 export function ProjectsCard() {
-  const [active, setActive] = useState(projects[0].id);
-  const [expanded, setExpanded] = useState(false);
+  const [mission, setMission] = useState(false);
+  const { recent, expanded: preferredExpanded } = useWorkspace();
+  const active = recent[0] ?? projects[0].id;
+  const [tourExpanded, setTourExpanded] = useState(true);
+  const [tour, setTour] = useState<Tour>();
+
+  const expanded = tour ? tourExpanded : preferredExpanded;
+  useEffect(() => {
+    let timeout = 0;
+    const card = document.getElementById("projects");
+    const select = (event: Event) => {
+      const { id, mission, tour } = (event as CustomEvent<{ id: string; mission?: boolean; tour?: Tour }>).detail;
+      if (!card || !projects.some(item => item.id === id)) return;
+      rememberProject(id, mission);
+      setTour(tour);
+      setMission(!!mission);
+      setTourExpanded(true);
+      focusSection("projects", card.querySelector<HTMLElement>(`[data-project="${id}"]`));
+      card.classList.add("project-highlight");
+      clearTimeout(timeout);
+      timeout = window.setTimeout(() => card.classList.remove("project-highlight"), 2200);
+    };
+    window.addEventListener("portfolio:project", select);
+    return () => {
+      clearTimeout(timeout);
+      window.removeEventListener("portfolio:project", select);
+    };
+  }, []);
 
   const p = projects.find((x) => x.id === active) ?? projects[0];
 
+  const stops = tour && tours[tour];
+  const step = stops?.findIndex(([id]) => id === active) ?? -1;
   return (
-    <div id="projects" className="flex h-full min-w-0 flex-col gap-4">
+    <div className="flex h-full min-w-0 flex-col gap-4">
       {/* Header */}
       <div className="flex items-center justify-between gap-3">
         <div className="min-w-0">
@@ -34,14 +66,25 @@ export function ProjectsCard() {
         </a>
       </div>
 
+      {tour && stops && step >= 0 && (
+        <section aria-label="Project tour" className="rounded-xl border border-orange-400/30 bg-orange-400/5 p-3 text-xs text-white/80">
+          <p aria-live="polite"><span className="font-medium text-orange-200">{tour.toUpperCase()} · {step + 1}/{stops.length} · {p.name}</span><br />{stops[step][1]}</p>
+          <div className="mt-2 flex gap-4">
+            {step > 0 && <button onClick={() => viewProject(stops[step-1][0], { tour })}>Back</button>}
+            {step + 1 < stops.length && <button className="text-orange-200" onClick={() => viewProject(stops[step+1][0], { tour })}>Next project →</button>}
+            <button className="ml-auto" onClick={() => setTour(undefined)}>End tour</button>
+          </div>
+        </section>
+      )}
       {/* Project selector */}
       <div className="flex flex-wrap gap-1.5">
         {projects.map((pr) => (
           <button
             key={pr.id}
+            data-project={pr.id}
             onClick={() => {
-              setActive(pr.id);
-              setExpanded(false);
+              rememberProject(pr.id);
+              setTour(undefined);
             }}
             aria-pressed={active === pr.id}
             className={`inline-flex items-center gap-2 rounded-full px-3 py-1.5 text-xs transition ${
@@ -138,9 +181,15 @@ export function ProjectsCard() {
               ))}
             </div>
 
-            <div className="flex shrink-0 flex-wrap items-center gap-2">
+            <div className="flex min-w-0 flex-wrap items-center gap-2">
               <button
-                onClick={() => setExpanded((v) => !v)}
+                onClick={() => {
+                  if (!tour) {
+                    rememberProject(p.id);
+                    updateWorkspace({ expanded: !expanded });
+                  }
+                  else setTourExpanded(!expanded);
+                }}
                 aria-expanded={expanded}
                 className="inline-flex items-center gap-1 rounded-full border border-white/15 bg-black/30 px-2.5 py-1.5 text-[11px] text-white/80 backdrop-blur transition hover:bg-black/50"
               >
@@ -152,6 +201,12 @@ export function ProjectsCard() {
                 />
               </button>
 
+              <button
+                onClick={() => { rememberProject(p.id, true); setMission(true); }}
+                className="rounded-full border border-orange-300/40 bg-black/40 px-3 py-1.5 text-[11px] font-medium text-orange-100 hover:bg-orange-500/20"
+              >
+                Mission Control
+              </button>
               <a
                 className="inline-flex items-center gap-1 rounded-full bg-white px-3 py-1.5 text-[11px] font-medium text-black transition hover:bg-white/90"
                 href={p.live}
@@ -165,6 +220,9 @@ export function ProjectsCard() {
           </div>
         </div>
       </motion.div>
+      <AnimatePresence>
+        {mission && <MissionControl project={p} onClose={() => setMission(false)} />}
+      </AnimatePresence>
     </div>
   );
 }

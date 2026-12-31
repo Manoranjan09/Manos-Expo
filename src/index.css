@@ -198,3 +198,24 @@
     transition-duration: 0s !important;
   }
 }
+
+#projects, #contact { scroll-margin-top: 4rem; }
+#projects.project-highlight {
+  outline: 1px solid rgb(251 146 60 / 55%);
+  box-shadow: 0 0 36px rgb(249 115 22 / 24%);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .os-boot { animation: boot-away 300ms 1050ms ease-out forwards; }
+  .boot-line { animation: boot-line 140ms ease-out backwards; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .os-boot { display: none; }
+}
+@keyframes boot-away { to { opacity: 0; visibility: hidden; } }
+@keyframes boot-line { from { opacity: 0; } }
+
+.reduce-motion *, .reduce-motion *::before, .reduce-motion *::after {
+  animation-play-state: paused !important;
+  transition-duration: 0s !important;
+  scroll-behavior: auto !important;
+}

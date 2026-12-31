@@ -1,13 +1,16 @@
+import type { Panel } from "@/lib/terminalWorkflows";
+import { resetWorkspace } from "@/lib/workspaceMemory";
 import { ModalPortal } from "./ModalPortal";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { Search, ArrowRight } from "lucide-react";
 import { profile, projects } from "@/data/universe";
 
 type Item = { label: string; hint: string; href?: string; action?: () => void };
 
-export function CommandPalette() {
+export function CommandPalette({ onPanel }: { onPanel: (panel: Panel) => void }) {
   const [open, setOpen] = useState(false);
+  const pending = useRef<Panel | undefined>(undefined);
   const [q, setQ] = useState("");
 
   useEffect(() => {
@@ -22,6 +25,10 @@ export function CommandPalette() {
   }, [open]);
 
   const items: Item[] = [
+    { label: "Recruiter Mode", hint: "workspace", action: () => { pending.current = "recruiter"; } },
+    { label: "Changelog · Release history", hint: "system", action: () => { pending.current = "changelog"; } },
+    { label: "System status", hint: "system", action: () => { pending.current = "status"; } },
+    { label: "Preview résumé", hint: "pdf", action: () => { pending.current = "resume"; } },
     { label: "Download Resume", hint: "pdf", href: profile.links.resume },
     { label: `Email ${profile.links.email}`, hint: "contact", href: `mailto:${profile.links.email}` },
     { label: "GitHub · Manoranjan09", hint: "external", href: profile.links.github },
@@ -29,22 +36,18 @@ export function CommandPalette() {
     { label: "Portfolio site", hint: "external", href: profile.links.portfolio },
     { label: "Instagram", hint: "external", href: profile.links.instagram },
     ...projects.map((p) => ({ label: `Open ${p.name}`, hint: "live", href: p.live })),
-    {
-      label: "Reset workspace layout",
-      hint: "system",
-      action: () => {
-        Object.keys(localStorage)
-          .filter((k) => k.startsWith("card:"))
-          .forEach((k) => localStorage.removeItem(k));
-        location.reload();
-      },
-    },
+    { label: "Reset workspace layout", hint: "cards", action: () => resetWorkspace(true) },
+    { label: "Reset workspace and preferences", hint: "system", action: () => resetWorkspace() },
   ];
 
   const filtered = items.filter((i) => i.label.toLowerCase().includes(q.toLowerCase()));
 
   return (
-    <AnimatePresence>
+    <AnimatePresence onExitComplete={() => {
+      const panel = pending.current;
+      pending.current = undefined;
+      if (panel) requestAnimationFrame(() => onPanel(panel));
+    }}>
       {open && (
         <ModalPortal label="Command palette" onClose={() => setOpen(false)}>
         <motion.div

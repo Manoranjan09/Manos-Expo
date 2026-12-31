@@ -1,3 +1,7 @@
+import { ReleaseHistory } from "@/components/universe/ReleaseHistory";
+import type { Panel } from "@/lib/terminalWorkflows";
+import { GitHubProvider } from "@/components/universe/GitHubProvider";
+import { BootSequence } from "@/components/universe/BootSequence";
 import { GlassCard } from "@/components/universe/GlassCard";
 import { HeroCard } from "@/components/universe/HeroCard";
 import { ProjectsCard } from "@/components/universe/ProjectsCard";
@@ -19,48 +23,59 @@ import { Terminal } from "@/components/universe/Terminal";
 import { AssistantOrb } from "@/components/universe/AssistantOrb";
 import { EasterEggs } from "@/components/universe/EasterEggs";
 import { Cursor } from "@/components/universe/Cursor";
-import { JarvisLabel } from "@/components/universe/JarvisLabel";
+import { useState } from "react";
+import { AnimatePresence } from "framer-motion";
+import { RecruiterMode } from "@/components/universe/RecruiterMode";
 import { commandShortcut, useCompactInteractions } from "@/hooks/use-mobile";
 import { CertificationsCard } from "@/components/universe/CertificationsCard";
 import { ResearchCard } from "@/components/universe/ResearchCard";
 
 
 export default function Home() {
+  const [panel, setPanel] = useState<Panel>();
+  const openRecruiter = () => setPanel("recruiter");
+  const closePanel = () => setPanel(undefined);
   const isMobile = useCompactInteractions();
   return (
+    <GitHubProvider>
     <div className="relative min-h-screen overflow-x-hidden">
+      <BootSequence />
       {!isMobile && <Cursor />}
       <EasterEggs />
-      <TopBar />
-      <CommandPalette />
-      <Terminal />
-      <AssistantOrb />
+      <TopBar status={panel === "status"} onPanel={setPanel} close={closePanel} />
+      <CommandPalette onPanel={setPanel} />
+      <AnimatePresence>
+        {panel === "recruiter" && <RecruiterMode key="recruiter" onClose={closePanel} />}
+        {panel === "changelog" && <ReleaseHistory key="changelog" onClose={closePanel} />}
+      </AnimatePresence>
+      <Terminal onPanel={setPanel} />
+      <AssistantOrb onRecruiter={openRecruiter} />
 
       <BackgroundHUD />
 
 <main className="relative z-10 mx-auto w-full max-w-[1400px] px-4 py-6">
         <div className="grid grid-cols-12 gap-4 [grid-auto-rows:minmax(140px,auto)]">
-          <GlassCard id="hero" span="xl"><HeroCard /></GlassCard>
-          <GlassCard id="stack" span="md"><StackOrbitCard /></GlassCard>
+          <GlassCard id="hero" span="xl"><HeroCard onRecruiter={openRecruiter} /></GlassCard>
+          <GlassCard id="stack" className="min-w-0 self-start" span="md"><StackOrbitCard /></GlassCard>
 
           <GlassCard id="projects" span="lg"><ProjectsCard /></GlassCard>
           <GlassCard id="timeline" span="md"><TimelineCard /></GlassCard>
           <GlassCard id="now" span="sm" className="lg:col-span-3"><NowBuildingCard /></GlassCard>
 
-          <GlassCard id="education" span="lg"><EducationCard /></GlassCard>
+          <GlassCard id="education" className="min-w-0 self-start" span="lg"><EducationCard /></GlassCard>
           <GlassCard id="research" span="lg"><ResearchCard /></GlassCard>
 
 <GlassCard id="certifications" span="lg">
   <CertificationsCard />
 </GlassCard>
 
-<GlassCard id="stats" span="md">
+<GlassCard id="stats" className="min-w-0 self-start" span="md">
   <StatsCard />
 </GlassCard>
           
-          <GlassCard id="resume" span="sm" className="lg:col-span-3"><ResumeCard /></GlassCard>
+          <GlassCard id="resume" span="sm" className="min-w-0 self-start lg:col-span-3"><ResumeCard open={panel === "resume"} setOpen={open => setPanel(open ? "resume" : undefined)} /></GlassCard>
 
-          <GlassCard id="achievements" span="md"><AchievementsCard /></GlassCard>
+          <GlassCard id="achievements" className="min-w-0 self-start" span="md"><AchievementsCard /></GlassCard>
           <GlassCard id="beyond" span="xl"><BeyondCard /></GlassCard>
 
 
@@ -89,5 +104,6 @@ export default function Home() {
         </div>
       </main>
     </div>
+    </GitHubProvider>
   );
 }

@@ -1,5 +1,5 @@
+import { useWorkspaceMotion } from "@/lib/workspaceMemory";
 import { useCompactInteractions } from "@/hooks/use-mobile";
-import { useReducedMotion } from "framer-motion";
 import { GlobeHUD } from "./GlobeHUD";
 import { LocationHUD } from "./LocationHUD";
 import { FloatingParticles } from "./FloatingParticles";
@@ -7,7 +7,7 @@ import { FloatingParticles } from "./FloatingParticles";
 export function BackgroundHUD() {
   const isMobile = useCompactInteractions();
 
-  const reduced = useReducedMotion();
+  const reduced = useWorkspaceMotion();
   return (
     <div className="pointer-events-none fixed inset-0 z-0 overflow-hidden">
       {/* Ambient Glow (Keep on all devices) */}

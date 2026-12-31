@@ -1,7 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { X, TerminalSquare } from "lucide-react";
-import { profile, projects, education, achievements, timeline } from "@/data/universe";
+import { workflow, tours, type Panel } from "@/lib/terminalWorkflows";
+import { viewProject } from "@/lib/portfolioNavigation";
+import { reducedMotion } from "@/lib/workspaceMemory";
+import { profile, projects, education, achievements, site } from "@/data/universe";
 
 type Line = {
   kind: "in" | "out" | "ascii";
@@ -139,6 +142,16 @@ Welcome!
 You don't need to know programming.
 Just type any command below.
 ──────────────────────────────────────────────
+WORKSPACE
+compare gym-os fitmind-ai   Compare two projects
+match react fastapi         Match every listed technology
+tour backend | tour frontend | tour ai
+recruiter      Open Recruiter Mode
+status         Open System Status
+changelog      View release history
+reset workspace   Clear local preferences after confirmation
+Project IDs · ${projects.map(p => p.id).join(", ")}
+──────────────────────────────────────────────
 ABOUT ME
 about
 whoami
@@ -156,9 +169,9 @@ cat "SSC AI"
 Read project details.
 ──────────────────────────────────────────────
 CAREER
-resume
-open resume
-Download resume.
+resume          Open the résumé viewer
+open resume     Open the PDF
+download resume Open the PDF
 education
 View education.
 skills
@@ -220,7 +233,7 @@ _/  /_/\\__,_/_/ /_/\\____/_/   /_/\\__,_/_/ /_/
 
 const NEOFETCH = () => `manoranjan@os ~ % neofetch
 ──────────────────────────────
- OS      Manoranjan OS v2.0
+ OS      ${site.name} ${site.version}
  Host    Chandigarh University
  Kernel  Human 21.y · CSE
  Uptime  since 2004
@@ -303,7 +316,9 @@ function findFiles(
   return out;
 }
 
-export function Terminal() {
+export function Terminal({ onPanel }: { onPanel: (panel: Panel) => void }) {
+  const launcher = useRef<HTMLButtonElement>(null);
+  const pending = useRef<(() => void) | undefined>(undefined);
   const [cwd, setCwd] = useState<string[]>([]);
   const runCommand = (
   command: string,
@@ -317,6 +332,19 @@ const lower = raw.toLowerCase();
 const args = raw.split(" ");
 
 const cmd = args[0].toLowerCase();
+const result = workflow(raw);
+if (result) {
+  const { text, panel, tour } = result;
+  push({ kind: "out", text });
+  if (panel || tour) {
+    pending.current = () => {
+      if (panel) onPanel(panel);
+      if (tour) viewProject(tours[tour][0][0], { tour });
+    };
+    setOpen(false);
+  }
+  return;
+}
 if (
   lower === "about" ||
   lower === "profile" ||
@@ -401,7 +429,6 @@ ${p.tagline}
 }
 
 if (
-  lower === "resume" ||
   lower === "download resume"
 ) {
 
@@ -851,7 +878,7 @@ ${profile.links.email}`,
 
         kind:"out",
 
-        text:`Unknown command "${cmd}"`,
+        text:`Unknown command "${cmd}". Try ${["compare", "match", "tour", "recruiter", "resume", "status", "changelog", "reset workspace", "projects", "skills"].find(name => name.startsWith(cmd.slice(0, 3))) ?? "help"}.`,
 
       });
 
@@ -873,6 +900,7 @@ ${profile.links.email}`,
     const onKey = (e: KeyboardEvent) => {
       const target = e.target as HTMLElement;
       const inField = target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA");
+      if (document.querySelector('[role="dialog"]:not([aria-label="Terminal"])')) return;
       if (e.key === "`" && !inField) { e.preventDefault(); setOpen(o => !o); }
       if (e.key === "Escape") setOpen(false);
     };
@@ -893,7 +921,7 @@ ${profile.links.email}`,
   }, [open]);
 
   useEffect(() => {
-    ref.current?.scrollTo({ top: ref.current.scrollHeight, behavior: "smooth" });
+    ref.current?.scrollTo({ top: ref.current.scrollHeight, behavior: reducedMotion() ? "instant" : "smooth" });
   }, [lines, open]);
 
   const submit = (e: React.FormEvent) => {
@@ -920,6 +948,7 @@ ${profile.links.email}`,
     <>
 <motion.button
   onClick={() => setOpen(true)}
+  ref={launcher}
   aria-label="Open Terminal"
   whileHover={{
     scale: 1.04,
@@ -1009,10 +1038,18 @@ className="fixed bottom-6 left-6 z-[90] scale-90 origin-bottom-left"
 </div>
 
 </motion.button>
-      <AnimatePresence>
+      <AnimatePresence onExitComplete={() => {
+        const action = pending.current;
+        pending.current = undefined;
+        if (action) {
+          launcher.current?.focus({ preventScroll: true });
+          requestAnimationFrame(action);
+        }
+      }}>
         {open && (
           <motion.div
             initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
+            role="dialog" aria-label="Terminal"
             className="fixed inset-0 z-[110] grid place-items-center bg-black/60 p-4 backdrop-blur-md"
             onClick={() => setOpen(false)}
           >
@@ -1022,7 +1059,7 @@ className="fixed bottom-6 left-6 z-[90] scale-90 origin-bottom-left"
               exit={{ y: 20, scale: 0.97, opacity: 0 }}
               transition={{ type: "spring", stiffness: 260, damping: 24 }}
               onClick={(e) => e.stopPropagation()}
-              className="glass-strong w-full max-w-3xl overflow-hidden rounded-2xl border border-white/10 font-mono text-[13px]"
+              className="glass-strong min-w-0 w-full max-w-3xl overflow-hidden rounded-2xl border border-white/10 font-mono text-[13px]"
             >
               <div className="flex items-center justify-between border-b border-white/5 bg-black/40 px-4 py-2">
                 <div className="flex items-center gap-1.5">
@@ -1046,6 +1083,7 @@ className="fixed bottom-6 left-6 z-[90] scale-90 origin-bottom-left"
                 <form onSubmit={submit} className="mt-1 flex items-center gap-2">
                   <span className="text-orange-300">{prompt}</span>
                   <input
+                    aria-label="Terminal command"
                     ref={inputRef}
                     value={input}
                     onChange={(e) => setInput(e.target.value)}
@@ -1060,7 +1098,7 @@ className="fixed bottom-6 left-6 z-[90] scale-90 origin-bottom-left"
                         setHi(ni); setInput(history[ni] ?? "");
                       }
                     }}
-                    className="flex-1 bg-transparent text-white outline-none caret-orange-300"
+                    className="min-w-0 flex-1 bg-transparent text-white outline-none caret-orange-300"
                     autoComplete="off" spellCheck={false}
                   />
                 </form>

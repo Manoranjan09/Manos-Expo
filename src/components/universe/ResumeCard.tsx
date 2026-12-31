@@ -1,33 +1,26 @@
 import { ModalPortal } from "./ModalPortal";
-import { useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import {
   FileText,
   Download,
-  ShieldCheck,
   Expand,
   X,
   Printer,
   ExternalLink,
   Share2,
-  Eye,
 } from "lucide-react";
 import resume from "@/assets/resume.pdf";
+import preview from "@/assets/resume-preview.png";
 import { profile } from "@/data/universe";
 
 const META = {
-  name: "Manoranjan Kumar",
-  title: "AI Engineer • Full Stack Developer",
+  name: profile.name,
   filename: "Manoranjan_Kumar_Resume.pdf",
-  sizeKB: "~500",
-  pages: 1,
-  updated: "Latest",
+  details: "PDF · A4 · 1 page",
 };
-export function ResumeCard() {
-  const [open, setOpen] = useState(false);
+export function ResumeCard({ open, setOpen }: { open: boolean; setOpen: (open: boolean) => void }) {
   const url = resume;
 
-  const stop = (e: React.MouseEvent) => e.stopPropagation();
 
   const download = async (e?: React.MouseEvent) => {
     e?.stopPropagation();
@@ -53,95 +46,37 @@ export function ResumeCard() {
 
   return (
     <>
-      <div
-        role="button"
-        tabIndex={0}
-        onClick={() => setOpen(true)}
-        onKeyDown={(e) => {
-          if (e.target === e.currentTarget && (e.key === "Enter" || e.key === " ")) {
-            e.preventDefault();
-            setOpen(true);
-          }
-        }}
-        className="group/resume relative flex h-full cursor-pointer flex-col gap-3 rounded-xl transition-all duration-300 hover:-translate-y-0.5"
-      >
-        {/* orange glow on hover */}
-        <div className="pointer-events-none absolute -inset-2 -z-10 rounded-2xl bg-orange-500/0 blur-2xl transition-all duration-500 group-hover/resume:bg-orange-500/20" />
-
-        <div className="flex items-center justify-between">
-          <div>
-            <div className="text-xs uppercase tracking-[0.2em] text-white/40">Document</div>
-            <div className="text-lg font-semibold text-white">Latest Resume</div>
-            <div className="text-[10px] text-white/50">{META.name} · {META.title}</div>
-          </div>
-          <div className="flex items-center gap-1.5" onClick={stop}>
-            <button
-              onClick={() => setOpen(true)}
-              className="inline-flex items-center gap-1 rounded-full border border-white/10 bg-white/5 px-2.5 py-1 text-[10px] text-white/80 hover:bg-white/10"
-              aria-label="Open resume"
-            >
-              <Expand className="h-3 w-3" /> Open
-            </button>
-            <button
-              onClick={(e) => download(e)}
-              className="inline-flex items-center gap-1 rounded-full bg-orange-500 px-2.5 py-1 text-[10px] font-medium text-black hover:bg-orange-400"
-              aria-label="Download resume PDF"
-            >
-              <Download className="h-3 w-3" /> PDF
-            </button>
-          </div>
+      <div className="@container flex min-w-0 flex-col gap-3">
+        <div>
+          <div className="text-[10px] uppercase tracking-[0.18em] text-white/60">Document</div>
+          <h2 className="text-lg font-semibold text-white">Latest Resume</h2>
         </div>
-
-        <motion.div
-          layoutId="resume-preview"
-          className="relative flex-1 overflow-hidden rounded-xl border border-white/10 bg-gradient-to-b from-white/[0.06] to-transparent p-3"
+        <motion.button
+          layoutId="resume-preview" transition={{ layout: { duration: 0.2 } }}
+          aria-label="Open résumé in fullscreen"
+          onClick={() => setOpen(true)}
+          className="group/resume relative mx-auto aspect-[210/297] w-full max-w-[21rem] overflow-hidden rounded-md bg-white shadow-[0_8px_22px_rgba(0,0,0,0.32)] focus-visible:outline-2 focus-visible:outline-orange-300"
         >
-          <div className="flex items-center justify-between border-b border-white/5 pb-2">
-            <div className="flex min-w-0 items-center gap-2">
-              <FileText className="h-4 w-4 shrink-0 text-orange-300" />
-              <div className="truncate text-xs text-white/70">{META.filename}</div>
-            </div>
-            <div className="inline-flex items-center gap-1 rounded-full border border-emerald-400/30 bg-emerald-400/10 px-1.5 py-0.5 text-[9px] text-emerald-300">
-              <ShieldCheck className="h-2.5 w-2.5" /> ATS
-            </div>
-          </div>
-
-          {/* real first-page preview */}
-          <div className="relative mt-2 h-[180px] w-full overflow-hidden rounded-lg border border-white/5 bg-white/[0.02]">
-            <iframe
-              src={`${url}#toolbar=0&navpanes=0&scrollbar=0&view=FitH&page=1`}
-              title="Resume preview"
-              loading="lazy"
-              className="pointer-events-none h-[520px] w-full origin-top scale-[0.42] transition-transform duration-500 group-hover/resume:scale-[0.46]"
-            />
-            {/* Click-to-Read overlay */}
-            <div className="absolute inset-0 flex items-end justify-center bg-gradient-to-t from-black/70 via-black/10 to-transparent opacity-0 transition-opacity duration-300 group-hover/resume:opacity-100">
-              <div className="mb-3 inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-black/60 px-3 py-1 text-[10px] text-white/90 backdrop-blur">
-                <Eye className="h-3 w-3" /> Click to Read
-              </div>
-            </div>
-          </div>
-
-          <div className="mt-3 grid grid-cols-4 gap-2 text-center">
-            <Stat v={`${META.pages}`} l="Pages" />
-            <Stat v={`${META.sizeKB}KB`} l="Size" />
-            <Stat v="A4" l="Format" />
-            <Stat v={META.updated.split(",")[0]} l="Updated" />
-          </div>
-        </motion.div>
+          <img src={preview} width="595" height="842" loading="lazy" alt="Manoranjan Kumar résumé preview" className="h-full w-full object-contain" />
+          <span className="absolute right-2 bottom-2 rounded-lg bg-black/75 p-2 text-white opacity-0 transition-opacity group-hover/resume:opacity-100 group-focus-visible/resume:opacity-100">
+            <Expand size={15} />
+          </span>
+        </motion.button>
+        <div className="flex items-center justify-center gap-2 text-[11px] text-white/65">
+          <FileText size={13} className="text-orange-300" />{META.details}
+        </div>
+        <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-medium @min-[224px]:gap-2 @min-[224px]:text-xs">
+          <button className="flex flex-auto items-center justify-center gap-1.5 rounded-full bg-orange-400 px-1.5 py-2.5 text-black hover:bg-orange-300" onClick={download}>
+            <Download size={14} /> Download Resume
+          </button>
+          <button onClick={() => setOpen(true)} className="flex flex-auto items-center justify-center gap-1.5 rounded-full border border-white/15 bg-white/5 px-1.5 py-2.5 text-white hover:bg-white/10">
+            <Expand size={13} /> Open
+          </button>
+        </div>
       </div>
 
       <FullscreenViewer open={open} onClose={() => setOpen(false)} url={url} onDownload={download} />
     </>
-  );
-}
-
-function Stat({ v, l }: { v: string; l: string }) {
-  return (
-    <div className="rounded-lg border border-white/5 bg-black/20 p-2">
-      <div className="text-sm font-semibold text-white">{v}</div>
-      <div className="text-[10px] uppercase tracking-wider text-white/40">{l}</div>
-    </div>
   );
 }
 
@@ -182,6 +117,7 @@ function FullscreenViewer({
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
+          transition={{ duration: 0.18 }}
           onClick={onClose}
         >
           {/* Toolbar */}
@@ -194,7 +130,7 @@ function FullscreenViewer({
               <div className="min-w-0">
                 <div className="truncate text-sm font-medium text-white">{META.name} — Resume</div>
                 <div className="truncate text-[10px] text-white/50">
-                  {META.filename} · {META.pages} page · {META.sizeKB} KB · Updated {META.updated}
+                  {META.filename} · {META.details}
                 </div>
               </div>
             </div>
@@ -219,7 +155,7 @@ function FullscreenViewer({
 
           {/* Viewer */}
           <motion.div
-            layoutId="resume-preview"
+            layoutId="resume-preview" transition={{ layout: { duration: 0.2 } }}
             onClick={(e) => e.stopPropagation()}
             className="mx-auto my-4 flex w-full max-w-5xl flex-1 overflow-hidden rounded-2xl border border-white/10 bg-white/[0.02] shadow-2xl"
           >

@@ -1,6 +1,7 @@
+import { useWorkspaceMotion } from "@/lib/workspaceMemory";
 import { useCompactInteractions } from "@/hooks/use-mobile";
 import { useLayoutEffect, useRef } from "react";
-import { motion, useMotionTemplate, useMotionValue, useReducedMotion, useSpring, useTransform } from "framer-motion";
+import { motion, useMotionTemplate, useMotionValue, useSpring, useTransform } from "framer-motion";
 
 /**
  * GlassCard — draggable, tiltable, cursor-light surface.
@@ -29,7 +30,7 @@ export function GlassCard({
   const y = useMotionValue(0);
   const isMobile = useCompactInteractions();
 
-  const reduced = useReducedMotion();
+  const reduced = useWorkspaceMotion();
   useLayoutEffect(() => {
     x.jump(0);
     y.jump(0);

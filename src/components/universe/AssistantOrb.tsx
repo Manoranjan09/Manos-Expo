@@ -1,73 +1,16 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { Send, X } from "lucide-react";
-import { profile, projects, education, achievements } from "@/data/universe";
+import { greeting, prompts, reply, type Context, type Message } from "@/lib/jarvisEngine";
+import { focusSection, viewProject } from "@/lib/portfolioNavigation";
+import { useCompactInteractions } from "@/hooks/use-mobile";
 import { JarvisLabel } from "./JarvisLabel";
 
-type Msg = { from: "user" | "ai"; text: string; actions?: { label: string; href?: string; event?: string }[] };
-
-const suggestions = [
-  "Who is Manoranjan?",
-  "Tell me about Gym OS",
-  "Explain FitMind AI",
-  "Show resume",
-  "Open GitHub",
-  "How do I contact you?",
-  "What are you building now?",
-  "Show achievements",
-];
-
-function reply(q: string): Msg {
-  const s = q.toLowerCase();
-  if (/who|about|yourself|manor/.test(s))
-    return { from: "ai", text: `${profile.name} — ${profile.role}. Based in ${profile.location}.\n\n${profile.bio}`, actions: [{ label: "Download Resume", href: profile.links.resume }] };
-  if (/gym\s*os|gymos/.test(s)) {
-    const p = projects.find(p => p.id === "gym-os")!;
-    return { from: "ai", text: `${p.name} — ${p.tagline}\n\nStack: ${p.stack.join(", ")}\n\nArchitecture: ${p.architecture}`, actions: [{ label: "Open Live", href: p.live }] };
-  }
-  if (/fitmind|fit\s*mind/.test(s)) {
-    const p = projects.find(p => p.id === "fitmind-ai")!;
-    return { from: "ai", text: `${p.name} — ${p.tagline}\n\nArchitecture: ${p.architecture}\nLesson: ${p.lessons}`, actions: [{ label: "Open Live", href: p.live }] };
-  }
-  if (/ssc/.test(s)) {
-    const p = projects.find(p => p.id === "ssc-prep")!;
-    return { from: "ai", text: `${p.name} — ${p.tagline}`, actions: [{ label: "Open Live", href: p.live }] };
-  }
-  if (/medora|hospital/.test(s)) {
-    const p = projects.find(p => p.id === "medora")!;
-    return { from: "ai", text: `${p.name} — ${p.tagline}`, actions: [{ label: "Open Live", href: p.live }] };
-  }
-  if (/lend|loan|finance/.test(s)) {
-    const p = projects.find(p => p.id === "lendflow")!;
-    return { from: "ai", text: `${p.name} — ${p.tagline}`, actions: [{ label: "Open Live", href: p.live }] };
-  }
-  if (/project/.test(s))
-    return { from: "ai", text: `I ship real products:\n\n${projects.map(p => `• ${p.name} — ${p.tagline}`).join("\n\n")}` };
-  if (/resume|cv/.test(s))
-    return { from: "ai", text: "Here's my resume — ATS-friendly.", actions: [{ label: "Download PDF", href: profile.links.resume }] };
-  if (/github/.test(s)) return { from: "ai", text: "Opening my GitHub.", actions: [{ label: "github.com/Manoranjan09", href: profile.links.github }] };
-  if (/linkedin/.test(s)) return { from: "ai", text: "My LinkedIn.", actions: [{ label: "Open LinkedIn", href: profile.links.linkedin }] };
-  if (/leetcode/.test(s)) return { from: "ai", text: "Active on LeetCode as @manoranjan507.", actions: [{ label: "Open LeetCode", href: "https://leetcode.com/u/manoranjan507/" }] };
-  if (/contact|email|reach|hire/.test(s))
-    return { from: "ai", text: `Fastest way — email me:\n${profile.links.email}\nOr call: ${profile.links.phone}`, actions: [{ label: "Email me", href: `mailto:${profile.links.email}` }] };
-  if (/education|college|cgpa|university/.test(s))
-    return { from: "ai", text: `${education.university}\n${education.degree}\n${education.duration}\nCGPA · ${education.cgpa}` };
-  if (/achieve|award|cert/.test(s))
-    return { from: "ai", text: achievements.map(a => `★ ${a.title} — ${a.detail}`).join("\n") };
-  if (/building|now|current/.test(s))
-    return { from: "ai", text: "Right now: scaling Gym OS, exploring AI agents & RAG systems, contributing to open source, and prepping for graduation 2026." };
-  if (/skill|stack|tech/.test(s))
-    return { from: "ai", text: "AI · Python · FastAPI · LangChain · Groq · React · Next.js · TypeScript · Tailwind · Firebase · PostgreSQL · Docker · Vercel" };
-  if (/terminal/.test(s)) { return { from: "ai", text: "Opening terminal — type `help` there.", actions: [{ label: "Open terminal", event: "terminal:open" }] }; }
-  if (/matrix/.test(s)) { return { from: "ai", text: "🕶 There is no spoon.", actions: [{ label: "Enter matrix", event: "ee:matrix" }] }; }
-  return { from: "ai", text: "I can tell you about my projects, education, stack, achievements, or how to contact me. Try one of the suggestions ↓" };
-}
-
-export function AssistantOrb() {
+export function AssistantOrb({ onRecruiter }: { onRecruiter: () => void }) {
   const [open, setOpen] = useState(false);
   const [hovered, setHovered] = useState(false);
 const [thinking, setThinking] = useState(false);
-const [isMobile, setIsMobile] = useState(false);
+const isMobile = useCompactInteractions();
 const [bootText, setBootText] = useState("");
 const [bootDone, setBootDone] = useState(false);
 useEffect(() => {
@@ -76,8 +19,10 @@ useEffect(() => {
   const text = "JARVIS";
 
   let index = 0;
+  let done = 0;
 
   const timer = setInterval(() => {
+    if (document.querySelector(".os-boot")) return;
     index++;
 
     setBootText(text.slice(0, index));
@@ -85,47 +30,47 @@ useEffect(() => {
     if (index === text.length) {
       clearInterval(timer);
 
-      setTimeout(() => {
+      done = window.setTimeout(() => {
         setBootDone(true);
       }, 300);
     }
   }, 120);
 
-  return () => clearInterval(timer);
+  return () => { clearInterval(timer); clearTimeout(done); };
 }, [isMobile]);
 
-useEffect(() => {
-  const media = window.matchMedia("(pointer: coarse), (max-width:768px)");
-
-  const update = () => setIsMobile(media.matches);
-
-  update();
-
-  media.addEventListener?.("change", update);
-
-  return () => media.removeEventListener?.("change", update);
-}, []);
-  const [msgs, setMsgs] = useState<Msg[]>([
-    { from: "ai", text: `Hi, I'm ${profile.name.split(" ")[0]}'s assistant. Ask me anything about him.` },
-  ]);
+  const [msgs, setMsgs] = useState<Message[]>([greeting]);
+  const [context, setContext] = useState<Context>({});
   const [q, setQ] = useState("");
   const end = useRef<HTMLDivElement>(null);
+  const timer = useRef<number | undefined>(undefined);
+  useEffect(() => () => clearTimeout(timer.current), []);
+  useEffect(() => {
+    const log = end.current?.parentElement;
+    if (log) log.scrollTop = log.scrollHeight;
+  }, [msgs, open]);
 
-  useEffect(() => { end.current?.scrollIntoView({ behavior: "smooth" }); }, [msgs, open]);
-
-  const send = (text: string) => {
-  if (!text.trim()) return;
-
-  setMsgs((m) => [...m, { from: "user", text }]);
-  setQ("");
-
-  setThinking(true);
-
-  setTimeout(() => {
-    setMsgs((m) => [...m, reply(text)]);
+  function reset() {
+    clearTimeout(timer.current);
+    setContext({});
+    setMsgs([greeting]);
     setThinking(false);
-  }, 600);
-};
+    setQ("");
+  }
+
+  function send(text: string) {
+    if (!text.trim() || thinking) return;
+    if (/^(reset|clear)$/i.test(text.trim())) return reset();
+    setMsgs(m => [...m, { from: "user", text }]);
+    setQ("");
+    setThinking(true);
+    timer.current = window.setTimeout(() => {
+      const result = reply(text, context);
+      setContext(result.context);
+      setMsgs(m => [...m, result.message]);
+      setThinking(false);
+    }, 360);
+  }
 
   return (
     <>
@@ -255,33 +200,35 @@ useEffect(() => {
 />
 
 </motion.button>
-{!window.matchMedia("(pointer: coarse), (max-width:768px)").matches && (
+{!isMobile && (
   <JarvisLabel
-    hovered={false}
-    open={false}
-    thinking={false}
+    hovered={hovered}
+    open={open}
+    thinking={thinking}
   />
 )}
       <AnimatePresence>
         {open && (
           <motion.div
+            onKeyDown={e => { if (e.key === "Escape") setOpen(false); }}
             initial={{ opacity: 0, y: 12, scale: 0.96 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 12, scale: 0.96 }}
             transition={{ type: "spring", stiffness: 260, damping: 24 }}
-            className="glass-strong fixed bottom-24 right-6 z-[86] flex h-[min(70vh,560px)] w-[min(92vw,380px)] flex-col overflow-hidden rounded-2xl border border-white/10"
+            className="glass-strong fixed bottom-24 right-[4vw] sm:right-6 z-[86] flex h-[min(70dvh,560px)] w-[min(92vw,380px)] flex-col overflow-hidden rounded-2xl border border-white/10"
           >
             <div className="flex items-center justify-between border-b border-white/5 px-4 py-3">
               <div className="flex items-center gap-2">
                 <div className="h-2 w-2 animate-pulse rounded-full bg-orange-400 shadow-[0_0_10px_oklch(0.78_0.18_55)]" />
                 <div>
                   <div className="text-sm font-semibold text-white">JARVIS · Assistant</div>
-                  <div className="text-[10px] text-white/50">trained on Manoranjan</div>
+                  <div className="text-[10px] text-white/50">Local portfolio guide</div>
                 </div>
               </div>
-              <button onClick={() => setOpen(false)} className="text-white/50 hover:text-white"><X className="h-4 w-4" /></button>
+              <button onClick={reset} className="ml-auto mr-4 text-xs text-orange-200">Reset</button>
+              <button aria-label="Close assistant" onClick={() => setOpen(false)} className="text-white/50 hover:text-white"><X className="h-4 w-4" /></button>
             </div>
-            <div className="flex-1 space-y-3 overflow-y-auto px-3 py-3">
+            <div role="log" aria-label="Conversation" className="flex-1 space-y-3 overflow-y-auto px-3 py-3">
               {msgs.map((m, i) => (
                 <div key={i} className={`flex ${m.from === "user" ? "justify-end" : "justify-start"}`}>
                   <div className={`max-w-[86%] whitespace-pre-wrap rounded-2xl px-3 py-2 text-[13px] leading-relaxed ${
@@ -291,26 +238,33 @@ useEffect(() => {
                     {m.actions && (
                       <div className="mt-2 flex flex-wrap gap-1.5">
                         {m.actions.map(a => a.href ? (
-                          <a key={a.label} href={a.href} target={a.href.startsWith("http") ? "_blank" : undefined} rel="noreferrer" className="rounded-full border border-orange-400/40 bg-orange-400/10 px-2.5 py-0.5 text-[11px] text-orange-200 hover:bg-orange-400/20">{a.label}</a>
+                          <a key={a.label} href={a.href} download={a.label === "Download PDF"} target={a.href.startsWith("mailto:") ? undefined : "_blank"} rel="noreferrer" className="rounded-full border border-orange-400/40 bg-orange-400/10 px-2.5 py-0.5 text-[11px] text-orange-200 hover:bg-orange-400/20">{a.label}</a>
                         ) : (
-                          <button key={a.label} onClick={() => a.event && window.dispatchEvent(new CustomEvent(a.event))} className="rounded-full border border-orange-400/40 bg-orange-400/10 px-2.5 py-0.5 text-[11px] text-orange-200 hover:bg-orange-400/20">{a.label}</button>
+                          <button key={a.label} onClick={() => {
+                            setOpen(false);
+                            if (a.project) viewProject(a.project);
+                            if (a.section === "contact") focusSection("contact");
+                            if (a.section === "recruiter") onRecruiter();
+                            if (a.event) window.dispatchEvent(new CustomEvent(a.event));
+                          }} className="rounded-full border border-orange-400/40 bg-orange-400/10 px-2.5 py-0.5 text-[11px] text-orange-200 hover:bg-orange-400/20">{a.label}</button>
                         ))}
                       </div>
                     )}
                   </div>
                 </div>
               ))}
+              {thinking && <div role="status" className="animate-pulse px-2 text-xs text-orange-200">JARVIS is typing ···</div>}
               <div ref={end} />
             </div>
             <div className="border-t border-white/5 px-3 py-2">
               <div className="mb-2 flex flex-wrap gap-1">
-                {suggestions.slice(0, 4).map(s => (
-                  <button key={s} onClick={() => send(s)} className="rounded-full border border-white/10 bg-white/5 px-2 py-0.5 text-[10px] text-white/60 hover:bg-white/10 hover:text-white">{s}</button>
+                {prompts(context).map(s => (
+                  <button disabled={thinking} key={s} onClick={() => send(s)} className="rounded-full border border-white/10 bg-white/5 px-2 py-0.5 text-[10px] text-white/60 hover:bg-white/10 hover:text-white">{s}</button>
                 ))}
               </div>
               <form onSubmit={(e) => { e.preventDefault(); send(q); }} className="flex items-center gap-2">
-                <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Ask about me…" className="flex-1 rounded-xl border border-white/10 bg-black/40 px-3 py-2 text-[13px] text-white outline-none placeholder:text-white/30 focus:border-orange-400/40" />
-                <button className="grid h-9 w-9 place-items-center rounded-xl bg-white text-black hover:bg-white/90"><Send className="h-4 w-4" /></button>
+                <input aria-label="Message JARVIS" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Ask about a project…" className="flex-1 rounded-xl border border-white/10 bg-black/40 px-3 py-2 text-[13px] text-white outline-none placeholder:text-white/30 focus:border-orange-400/40" />
+                <button aria-label="Send message" disabled={thinking} className="grid h-9 w-9 place-items-center rounded-xl bg-white text-black hover:bg-white/90"><Send className="h-4 w-4" /></button>
               </form>
             </div>
           </motion.div>

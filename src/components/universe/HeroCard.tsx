@@ -1,3 +1,5 @@
+import { returning } from "@/lib/workspaceMemory";
+import { viewProject } from "@/lib/portfolioNavigation";
 import { commandShortcut, useCompactInteractions } from "@/hooks/use-mobile";
 import { ModalPortal } from "./ModalPortal";
 import { useState } from "react";
@@ -10,9 +12,11 @@ import {
   X,
 } from "lucide-react";
 import { Github, Linkedin, Instagram } from "lucide-react";
-import { profile } from "@/data/universe";
+import { profile, projects } from "@/data/universe";
 
-export function HeroCard() {
+const lastProject = projects.find(project => project.id === returning.recent[0]);
+
+export function HeroCard({ onRecruiter }: { onRecruiter: () => void }) {
   const compact = useCompactInteractions();
   const [profileOpen, setProfileOpen] = useState(false);
 
@@ -96,6 +100,14 @@ export function HeroCard() {
             {profile.cta.secondary.label}
           </motion.a>
 
+          <button onClick={onRecruiter} className="rounded-full border border-orange-400/30 bg-orange-400/10 px-4 py-2 text-sm font-medium text-orange-200 hover:bg-orange-400/20">
+            Recruiter Mode
+          </button>
+          {lastProject && (
+            <button className="text-left text-xs text-orange-200 hover:underline" onClick={() => viewProject(lastProject.id, { mission: returning.resumeMission })}>
+              Continue exploring · {lastProject.name} →
+            </button>
+          )}
           <span className="hidden items-center gap-1.5 text-[11px] text-white/40 sm:inline-flex">
             <Sparkles className="h-3 w-3 text-orange-400" /> {compact ? "Tap the orb to explore" : `Press ${commandShortcut} to explore`}
           </span>
